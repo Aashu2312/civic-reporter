@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, user-scalable=no"
+    />
+    <title>Indian Civic Issues Portal</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  </head>
+  <body>
+    <!-- ✅ OTP Authentication Page (Shows First) -->
+    <div id="auth-page" class="auth-page active">
+      <div class="auth-container">
+        <div class="auth-card">
+          <div class="auth-header">
+            <h1>Indian Civic Portal</h1>
+            <h2>Mobile Verification</h2>
+            <p>Enter your mobile number to access the civic portal</p>
+          </div>
+
+          <!-- Step 1: Phone Number Input -->
+          <div id="step1" class="auth-step">
+            <div class="form-group">
+              <label class="form-label">Mobile Number</label>
+              <div class="phone-input-container">
+                <div class="country-code">+91</div>
+                <input
+                  type="tel"
+                  id="phone-number"
+                  class="form-control phone-input"
+                  placeholder="Enter 10-digit mobile number"
+                  maxlength="10"
+                  pattern="[6-9][0-9]{9}"
+                />
+              </div>
+              <small class="form-help"
+                >Enter your 10-digit mobile number (starting with 6, 7, 8, or
+                9)</small
+              >
+            </div>
+
+            <!-- Terms and Conditions -->
+            <div class="form-group">
+              <div class="consent-section">
+                <label class="consent-checkbox">
+                  <input type="checkbox" id="terms-consent" required />
+                  <span class="checkmark"></span>
+                  I agree to receive SMS for verification and accept the
+                  <a href="#" onclick="showTerms()">Terms & Conditions</a>
+                </label>
+              </div>
+            </div>
+
+            <button
+              onclick="sendPhoneOTP()"
+              class="btn btn-primary full-width"
+              id="send-otp-btn"
+            >
+              Send OTP
+            </button>
+          </div>
+
+          <!-- Step 2: OTP Verification -->
+          <div id="step2" class="auth-step" style="display: none">
+            <div class="otp-info">
+              <div class="phone-verification-header">
+                <h3>📟 Verification Code</h3>
+                <p>We've sent a 6-digit code to</p>
+                <p class="phone-display" id="phone-display">+91-XXXXX-XXXXX</p>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Enter 6-Digit OTP</label>
+              <div class="otp-inputs">
+                <input
+                  type="text"
+                  class="otp-box"
+                  maxlength="1"
+                  data-index="0"
+                />
+                <input
+                  type="text"
+                  class="otp-box"
+                  maxlength="1"
+                  data-index="1"
+                />
+                <input
+                  type="text"
+                  class="otp-box"
+                  maxlength="1"
+                  data-index="2"
+                />
+                <input
+                  type="text"
+                  class="otp-box"
+                  maxlength="1"
+                  data-index="3"
+                />
+                <input
+                  type="text"
+                  class="otp-box"
+                  maxlength="1"
+                  data-index="4"
+                />
+                <input
+                  type="text"
+                  class="otp-box"
+                  maxlength="1"
+                  data-index="5"
+                />
+              </div>
+              <div class="otp-timer-container">
+                <span class="otp-timer"
+                  >Code expires in: <span id="countdown">02:00</span></span
+                >
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button
+                onclick="verifyPhoneOTP()"
+                class="btn btn-primary full-width"
+                id="verify-otp-btn"
+              >
+                ✅ Verify & Continue
+              </button>
+              <button
+                onclick="resendPhoneOTP()"
+                class="btn btn-secondary full-width"
+                id="resend-otp-btn"
+                disabled
+              >
+                🔄 Resend OTP (<span id="resend-timer">30</span>s)
+              </button>
+              <button
+                onclick="changePhoneNumber()"
+                class="btn btn-outline full-width"
+              >
+                ← Change Number
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 3: Success Animation -->
+          <div id="step3" class="auth-step" style="display: none">
+            <div class="success-container">
+              <div class="success-animation">
+                <div class="checkmark-circle">
+                  <div class="checkmark"></div>
+                </div>
+              </div>
+              <h3>🎉 Verification Successful!</h3>
+              <p class="success-message">Welcome to India's Civic Portal</p>
+              <div class="user-info">
+                <p>📱 Verified: <span id="verified-phone"></span></p>
+              </div>
+              <div class="progress-bar">
+                <div class="progress" id="redirect-progress"></div>
+              </div>
+              <p class="redirect-text">Redirecting to portal...</p>
+            </div>
+          </div>
+
+          <p id="message" class="auth-message"></p>
+
+          <!-- Portal Footer -->
+          <div class="portal-footer">
+            <p>🔒 Secure SMS Verification | Indian Civic Issues Services</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✅ Main Application (Hidden Initially) -->
+    <div id="main-app" class="main-app" style="display: none">
+      <!-- Header Navigation -->
+      <header class="header">
+        <div class="container">
+          <div class="header-content">
+            <div class="header-logo">
+              <h1>Indian Civic Portal</h1>
+            </div>
+            <nav class="header-nav">
+              <button class="nav-btn active" data-view="report">
+                Report Issue
+              </button>
+              <button class="nav-btn" data-view="map">View Map</button>
+              <button class="nav-btn" data-view="admin">Login</button>
+              <button class="nav-btn" data-view="contact">Contact Us</button>
+            </nav>
+
+            <div class="header-auth">
+              <span class="auth-status">Welcome, Citizen</span>
+              <button class="btn btn-outline btn-sm">Logout</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <!-- Report Issue View -->
+        <!-- Report Issue View -->
+        <div id="report-view" class="view active">
+          <div class="container-fluid">
+            <div class="homepage-layout">
+              <div class="logo-area">
+                <div class="logo-placeholder">logo</div>
+              </div>
+              <!-- ✅ LEFT SIDE: Issues Display -->
+              <div class="issues-panel">
+                <div class="issues-header">
+                  <h2>📋 ISSUES</h2>
+                  <div class="issues-stats">
+                    <span class="stat-badge"
+                      >Total: <span id="home-total-count">0</span></span
+                    >
+                    <span class="stat-badge pending"
+                      >Pending: <span id="home-pending-count">0</span></span
+                    >
+                  </div>
+                </div>
+
+                <div class="issues-list" id="homepage-issues-list">
+                  <!-- Issues will be populated here -->
+                </div>
+              </div>
+
+              <!-- ✅ RIGHT SIDE: Report Form -->
+              <div class="report-panel">
+                <div class="report-header">
+                  <h2>🏛️ REPORT SYSTEM</h2>
+                  <p class="form-description">
+                    Help improve India by reporting civic issues in your area
+                  </p>
+                </div>
+
+                <div class="report-form-container">
+                  <form id="issue-form" class="issue-form">
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">Issue Title *</label>
+                        <input
+                          type="text"
+                          id="title"
+                          name="title"
+                          class="form-control"
+                          required
+                          placeholder="Brief description of the issue"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">Category *</label>
+                        <select
+                          id="category"
+                          name="category"
+                          class="form-control"
+                          required
+                          onchange="updateDepartmentInfo()"
+                        >
+                          <option value="">Select category...</option>
+                          <option value="pothole">🕳️ Pothole</option>
+                          <option value="streetlight">💡 Street Light</option>
+                          <option value="sanitation">🗑️ Sanitation</option>
+                          <option value="infrastructure">
+                            🏗️ Infrastructure
+                          </option>
+                          <option value="water">💧 Water Supply</option>
+                          <option value="drainage">🌊 Drainage</option>
+                          <option value="traffic">🚦 Traffic</option>
+                          <option value="electricity">⚡ Power Outage</option>
+                          <option value="pollution">
+                            🌫️ Air / Noise Pollution
+                          </option>
+                          <option value="encroachment">
+                            🏚️ Illegal Encroachment
+                          </option>
+                          <option value="park">🌳 Park & Green Spaces</option>
+                          <option value="animal">🐕 Stray Animals</option>
+                          <option value="public_transport">
+                            🚌 Public Transport Issues
+                          </option>
+                          <option value="flood">
+                            💦 Flooding / Waterlogging
+                          </option>
+                          <option value="construction">
+                            🚧 Illegal Construction
+                          </option>
+                        </select>
+
+                        <!-- ✅ DEPARTMENT INFO DISPLAY (Shows when category selected) -->
+                        <div
+                          id="department-info"
+                          class="department-info hidden"
+                        >
+                          <div class="dept-display">
+                            <span class="dept-label"
+                              >📋 Assigned Department:</span
+                            >
+                            <span class="dept-value" id="selected-department"
+                              >Select a category to see assigned
+                              department</span
+                            >
+                          </div>
+                        </div>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Priority</label>
+                        <select
+                          id="priority"
+                          name="priority"
+                          class="form-control"
+                        >
+                          <option value="low">Low</option>
+                          <option value="medium" selected>Medium</option>
+                          <option value="high">High</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <!-- ✅ ADD DEPARTMENTS REFERENCE SECTION AFTER CATEGORY ROW -->
+
+                    <div class="form-group">
+                      <label class="form-label">Description *</label>
+                      <div class="description-input-container">
+                        <textarea
+                          id="description"
+                          name="description"
+                          class="form-control description-with-voice"
+                          rows="3"
+                          required
+                          placeholder="Provide detailed description of the issue..."
+                        ></textarea>
+
+                        <!-- ✅ COMPACT VOICE BUTTON INSIDE TEXTAREA -->
+                        <button
+                          type="button"
+                          class="voice-mic-btn"
+                          id="voice-mic-btn"
+                          title="Record voice message"
+                        >
+                          <svg
+                            class="mic-icon"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                          >
+                            <path
+                              d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"
+                            />
+                            <path
+                              d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"
+                            />
+                          </svg>
+                          <div class="recording-pulse hidden"></div>
+                        </button>
+
+                        <!-- ✅ COMPACT RECORDING STATUS -->
+                        <div
+                          class="voice-status-compact hidden"
+                          id="voice-status-compact"
+                        >
+                          <span class="recording-time" id="recording-time"
+                            >0:00</span
+                          >
+                          <button
+                            type="button"
+                            class="stop-recording-btn"
+                            id="stop-recording-btn"
+                          >
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                              <rect x="6" y="6" width="12" height="12" rx="2" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- ✅ COMPACT VOICE PLAYBACK -->
+                      <div
+                        class="voice-playback-compact hidden"
+                        id="voice-playback-compact"
+                      >
+                        <div class="voice-player-compact">
+                          <div class="voice-waveform">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                              <path
+                                d="M12 3v18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"
+                              />
+                            </svg>
+                            <span
+                              class="voice-duration-text"
+                              id="voice-duration-text"
+                              >0:00</span
+                            >
+                          </div>
+                          <audio id="voice-audio-compact" controls></audio>
+                          <div class="voice-actions-compact">
+                            <button
+                              type="button"
+                              class="voice-action-btn"
+                              id="voice-play-btn"
+                              title="Play/Pause"
+                            >
+                              <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M8 5v14l11-7z" />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              class="voice-action-btn"
+                              id="voice-add-text-btn"
+                              title="Add to description"
+                            >
+                              <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                  d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"
+                                />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              class="voice-action-btn delete"
+                              id="voice-delete-compact-btn"
+                              title="Delete recording"
+                            >
+                              <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path
+                                  d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                                />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">Location</label>
+                        <div class="location-search-container">
+                          <input
+                            type="text"
+                            id="location-search"
+                            name="locationSearch"
+                            class="form-control location-search-input"
+                            placeholder="Search for any city, area, landmark in India..."
+                            autocomplete="off"
+                          />
+
+                          <!-- ✅ NEW: SEARCH RESULTS BOX (Instead of Dropdown) -->
+                          <div
+                            class="location-results-box"
+                            id="location-results-box"
+                            style="display: none"
+                          >
+                            <div class="results-header">
+                              <span class="results-title"
+                                >📍 Search Results</span
+                              >
+                              <button
+                                type="button"
+                                class="results-close"
+                                id="results-close"
+                              >
+                                ×
+                              </button>
+                            </div>
+                            <div class="suggestions-list" id="suggestions-list">
+                              <!-- Dynamic suggestions will appear here -->
+                            </div>
+                          </div>
+
+                          <!-- Selected Location Display -->
+                          <div
+                            class="selected-location"
+                            id="selected-location-display"
+                            style="display: none"
+                          >
+                            <div class="location-info">
+                              <span
+                                class="location-name"
+                                id="selected-location-name"
+                              ></span>
+                              <span
+                                class="location-coords"
+                                id="selected-location-coords"
+                              ></span>
+                              <button
+                                type="button"
+                                class="btn-clear-location"
+                                id="clear-location"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Keep the Quick Location button -->
+                      <div class="form-group">
+                        <label class="form-label">Quick Location</label>
+                        <button
+                          type="button"
+                          class="btn btn-secondary full-width"
+                          id="detect-location"
+                        >
+                          🎯 Detect Current Location
+                        </button>
+                      </div>
+                    </div>
+
+                    <!-- Hidden fields for coordinates -->
+                    <input type="hidden" id="latitude" name="latitude" />
+                    <input type="hidden" id="longitude" name="longitude" />
+                    <input type="hidden" id="location" name="location" />
+                    <p
+                      id="location-status"
+                      style="color: green; font-weight: bold"
+                    ></p>
+
+                    <!-- Hidden location fields -->
+                    <input type="hidden" id="latitude" name="latitude" />
+                    <input type="hidden" id="longitude" name="longitude" />
+                    <p
+                      id="location-status"
+                      style="color: green; font-weight: bold"
+                    ></p>
+
+                    <div class="form-group">
+                      <label class="form-label">Photo (Optional)</label>
+                      <div class="camera-container">
+                        <button
+                          type="button"
+                          class="btn btn-secondary full-width"
+                          id="camera-btn"
+                        >
+                          📷 Take Photo
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-outline full-width hidden"
+                          id="retake-btn"
+                        >
+                          🔄 Retake Photo
+                        </button>
+                      </div>
+
+                      <!-- Camera Modal -->
+                      <div id="camera-modal" class="camera-modal hidden">
+                        <div class="camera-modal-content">
+                          <div class="camera-header">
+                            <h3>📷 Take Photo</h3>
+                            <button class="camera-close" id="close-camera">
+                              &times;
+                            </button>
+                          </div>
+                          <div class="camera-body">
+                            <video
+                              id="camera-video"
+                              autoplay
+                              playsinline
+                            ></video>
+                            <canvas
+                              id="camera-canvas"
+                              style="display: none"
+                            ></canvas>
+                          </div>
+                          <div class="camera-controls">
+                            <button class="btn btn-primary" id="capture-btn">
+                              📸 Capture Photo
+                            </button>
+                            <button
+                              class="btn btn-secondary"
+                              id="cancel-camera"
+                            >
+                              ❌ Cancel
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        id="photo-preview"
+                        class="photo-preview hidden"
+                      ></div>
+                    </div>
+
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">Your Name *</label>
+                        <input
+                          type="text"
+                          id="reporter-name"
+                          name="reporterName"
+                          class="form-control"
+                          required
+                          placeholder="Enter your full name"
+                        />
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Your Email *</label>
+                        <input
+                          type="email"
+                          id="reporter-email"
+                          name="reporterEmail"
+                          class="form-control"
+                          required
+                          placeholder="Enter your email address"
+                        />
+                      </div>
+                    </div>
+
+                    <div class="form-actions">
+                      <button type="submit" class="btn btn-primary full-width">
+                        Submit Issue Report
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Map View -->
+        <div id="map-view" class="view">
+          <div class="container-fluid">
+            <div class="map-container">
+              <div class="map-sidebar">
+                <h3>Filter Issues</h3>
+                <div class="filter-panel">
+                  <div class="filter-group">
+                    <label class="form-label">Category</label>
+                    <div class="filter-buttons" id="category-filters">
+                      <button class="filter-btn" data-category="pothole">
+                        🕳️ Pothole
+                      </button>
+                      <button class="filter-btn" data-category="streetlight">
+                        💡 Street Light
+                      </button>
+                      <button class="filter-btn" data-category="sanitation">
+                        🗑️ Sanitation
+                      </button>
+                      <button class="filter-btn" data-category="infrastructure">
+                        🏗️ Infrastructure
+                      </button>
+                      <button class="filter-btn" data-category="water">
+                        💧 Water Supply
+                      </button>
+                      <button class="filter-btn" data-category="drainage">
+                        🌊 Drainage
+                      </button>
+                      <button class="filter-btn" data-category="traffic">
+                        🚦 Traffic
+                      </button>
+                    </div>
+                  </div>
+                  <div class="filter-group">
+                    <label class="form-label">Status</label>
+                    <div class="filter-buttons" id="status-filters">
+                      <button class="filter-btn" data-status="submitted">
+                        📝 Submitted
+                      </button>
+                      <button class="filter-btn" data-status="in_progress">
+                        ⚙️ In Progress
+                      </button>
+                      <button class="filter-btn" data-status="resolved">
+                        ✅ Resolved
+                      </button>
+                    </div>
+                  </div>
+                  <button class="btn btn-outline btn-sm" id="clear-filters">
+                    Clear All Filters
+                  </button>
+                </div>
+                <div class="map-stats">
+                  <h4>Statistics</h4>
+                  <div class="stats-grid">
+                    <div class="stat-item">
+                      <span class="stat-number" id="total-issues">0</span>
+                      <span class="stat-label">Total Issues</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-number" id="pending-issues">0</span>
+                      <span class="stat-label">Pending</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-number" id="resolved-issues">0</span>
+                      <span class="stat-label">Resolved</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="map-main">
+                <div id="map" class="map"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Dashboard View -->
+        <div id="admin-view" class="view">
+          <div class="container">
+            <!-- Admin Login -->
+            <div id="admin-login" class="admin-login">
+              <div class="login-card">
+                <div class="login-body">
+                  <h2>Login</h2>
+                  <form id="login-form">
+                    <div class="form-group">
+                      <label class="form-label">Username</label>
+                      <input
+                        type="text"
+                        id="username"
+                        class="form-control"
+                        value="admin@civic.gov"
+                        required
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Password</label>
+                      <input
+                        type="password"
+                        id="password"
+                        class="form-control"
+                        value="1234"
+                        required
+                      />
+                    </div>
+                    <button type="submit" class="btn btn-primary full-width">
+                      Login
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="admin-dashboard" class="admin-dashboard hidden">
+              <div class="dashboard-header">
+                <div class="dashboard-title">
+                  <h2>Admin Dashboard</h2>
+                  <button class="btn btn-outline btn-sm" id="logout-btn">
+                    Logout
+                  </button>
+                </div>
+                <div class="dashboard-actions">
+                  <input
+                    type="text"
+                    id="search-input"
+                    class="form-control"
+                    placeholder="Search issues..."
+                    style="width: 300px"
+                  />
+                  <select id="status-filter" class="form-control">
+                    <option value="">All Status</option>
+                    <option value="submitted">Submitted</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                  <select id="category-filter" class="form-control">
+                    <option value="">All Categories</option>
+                    <option value="pothole">Pothole</option>
+                    <option value="streetlight">Street Light</option>
+                    <option value="sanitation">Sanitation</option>
+                    <option value="infrastructure">Infrastructure</option>
+                    <option value="water">Water Supply</option>
+                    <option value="drainage">Drainage</option>
+                    <option value="traffic">Traffic</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="dashboard-stats">
+                <div class="stats-grid">
+                  <div class="stat-card">
+                    <div class="stat-number" id="admin-total-issues">0</div>
+                    <div class="stat-label">Total Issues</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-number" id="admin-submitted-issues">0</div>
+                    <div class="stat-label">Submitted</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-number" id="admin-progress-issues">0</div>
+                    <div class="stat-label">In Progress</div>
+                  </div>
+                  <div class="stat-card">
+                    <div class="stat-number" id="admin-resolved-issues">0</div>
+                    <div class="stat-label">Resolved</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="issues-table-container">
+                <div class="table-responsive">
+                  <table class="issues-table">
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Priority</th>
+                        <th>Reporter</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="issues-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Contact Us View -->
+        <div id="contact-view" class="view">
+          <div class="container">
+            <div class="contact-page">
+              <!-- Contact Header -->
+              <div class="contact-header">
+                <h1>Contact Us</h1>
+                <p class="contact-subtitle">
+                  Get help and support for civic issues across India
+                </p>
+              </div>
+
+              <!-- Main Contact Grid -->
+              <div class="contact-grid">
+                <!-- Emergency & Helpline Numbers -->
+                <div class="contact-card">
+                  <div class="contact-card-header">
+                    <h3>🚨 Emergency & Helpline Numbers</h3>
+                  </div>
+                  <div class="contact-list">
+                    <div class="contact-item">
+                      <div class="contact-icon">🚓</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Police Emergency</div>
+                        <div class="contact-number">
+                          <a href="tel:100">100</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">🚒</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Fire Emergency</div>
+                        <div class="contact-number">
+                          <a href="tel:101">101</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">🚑</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Medical Emergency</div>
+                        <div class="contact-number">
+                          <a href="tel:108">108</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">💧</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Water Emergency</div>
+                        <div class="contact-number">
+                          <a href="tel:1916">1916</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">⚡</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Power Outage (JSEB)</div>
+                        <div class="contact-number">
+                          <a href="tel:1912">1912</a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Civic Department Numbers -->
+                <div class="contact-card">
+                  <div class="contact-card-header">
+                    <h3>🏛️ National Civic Helplines</h3>
+                  </div>
+                  <div class="contact-list">
+                    <div class="contact-item">
+                      <div class="contact-icon">🛣️</div>
+                      <div class="contact-info">
+                        <div class="contact-title">
+                          National Highways Authority
+                        </div>
+                        <div class="contact-subtitle">
+                          Roads & Infrastructure
+                        </div>
+                        <div class="contact-number">
+                          <a href="tel:1033">1033</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">🗑️</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Municipal Services</div>
+                        <div class="contact-subtitle">Sanitation & Waste</div>
+                        <div class="contact-number">
+                          <a href="tel:1800180104">1800-180-104</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">💧</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Water Supply Board</div>
+                        <div class="contact-subtitle">Water Supply Issues</div>
+                        <div class="contact-number">
+                          <a href="tel:1916">1916</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">🚦</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Traffic Helpline</div>
+                        <div class="contact-subtitle">Traffic Issues</div>
+                        <div class="contact-number">
+                          <a href="tel:1073">1073</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">⚡</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Electricity Board</div>
+                        <div class="contact-subtitle">
+                          Power & Street Lights
+                        </div>
+                        <div class="contact-number">
+                          <a href="tel:155333">155333</a>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="contact-item">
+                      <div class="contact-icon">🚨</div>
+                      <div class="contact-info">
+                        <div class="contact-title">Public Grievance Portal</div>
+                        <div class="contact-subtitle">General Civic Issues</div>
+                        <div class="contact-number">
+                          <a href="tel:1075">1075</a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Technical Support -->
+                <div class="contact-card">
+                  <div class="contact-card-header">
+                    <h3>🛠️ Technical Support</h3>
+                  </div>
+                  <div class="contact-info-section">
+                    <div class="developer-info">
+                      <div class="developer-avatar">👨‍💻</div>
+                      <div class="developer-details">
+                        <h4>Portal Developer</h4>
+                        <p class="developer-description">
+                          For technical issues, bug reports, or feature requests
+                          related to this civic portal
+                        </p>
+                        <div class="developer-contact">
+                          <div class="contact-method">
+                            <span class="contact-label">📧 Email:</span>
+                            <a
+                              href="mailto:developer@civicportal.in"
+                              class="contact-link"
+                            >
+                              developer@civicportal.in
+                            </a>
+                          </div>
+                          <div class="contact-method">
+                            <span class="contact-label">📱 WhatsApp:</span>
+                            <a
+                              href="https://wa.me/918235860887"
+                              class="contact-link"
+                              target="_blank"
+                            >
+                              +91 8235860887
+                            </a>
+                          </div>
+                          <div class="contact-method">
+                            <span class="contact-label">🐛 Report Bug:</span>
+                            <a
+                              href="mailto:developer@civicportal.in?subject=Bug Report - Civic Portal"
+                              class="contact-link"
+                            >
+                              Send Bug Report
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Portal Information -->
+                <div class="contact-card">
+                  <div class="contact-card-header">
+                    <h3>ℹ️ Portal Information</h3>
+                  </div>
+                  <div class="contact-info-section">
+                    <div class="info-grid">
+                      <div class="info-item">
+                        <div class="info-icon">🏛️</div>
+                        <div class="info-content">
+                          <div class="info-title">Indian Civic Portal</div>
+                          <div class="info-subtitle">
+                            Digital India Initiative
+                          </div>
+                        </div>
+                      </div>
+                      <div class="info-item">
+                        <div class="info-icon">📍</div>
+                        <div class="info-content">
+                          <div class="info-title">Service Area</div>
+                          <div class="info-subtitle">India</div>
+                        </div>
+                      </div>
+                      <div class="info-item">
+                        <div class="info-icon">🕒</div>
+                        <div class="info-content">
+                          <div class="info-title">Response Time</div>
+                          <div class="info-subtitle">
+                            24-48 hours for civic issues
+                          </div>
+                        </div>
+                      </div>
+                      <div class="info-item">
+                        <div class="info-icon">📊</div>
+                        <div class="info-content">
+                          <div class="info-title">Success Rate</div>
+                          <div class="info-subtitle">85% issues resolved</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="contact-card">
+                  <div class="contact-card-header">
+                    <h3>⚡ Quick Actions</h3>
+                  </div>
+                  <div class="quick-actions">
+                    <button
+                      class="quick-action-btn"
+                      onclick="switchToView('report')"
+                    >
+                      <div class="action-icon">📝</div>
+                      <div class="action-text">Report New Issue</div>
+                    </button>
+                    <button
+                      class="quick-action-btn"
+                      onclick="switchToView('map')"
+                    >
+                      <div class="action-icon">🗺️</div>
+                      <div class="action-text">View Issues Map</div>
+                    </button>
+                    <button
+                      class="quick-action-btn"
+                      onclick="window.open('https://wa.me/918235860887?text=Hello, I need help with the Civic Portal', '_blank')"
+                    >
+                      <div class="action-icon">💬</div>
+                      <div class="action-text">Chat Support</div>
+                    </button>
+                    <button
+                      class="quick-action-btn"
+                      onclick="window.open('mailto:developer@civicportal.in?subject=Feedback - Civic Portal', '_blank')"
+                    >
+                      <div class="action-icon">📧</div>
+                      <div class="action-text">Send Feedback</div>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- FAQ Section -->
+                <div class="contact-card full-width">
+                  <div class="contact-card-header">
+                    <h3>❓ Frequently Asked Questions</h3>
+                  </div>
+                  <div class="faq-section">
+                    <div class="faq-item">
+                      <div class="faq-question">
+                        How long does it take to resolve civic issues?
+                      </div>
+                      <div class="faq-answer">
+                        Most civic issues are acknowledged within 24 hours and
+                        resolved within 7-15 working days, depending on the
+                        complexity.
+                      </div>
+                    </div>
+                    <div class="faq-item">
+                      <div class="faq-question">
+                        Can I track the status of my reported issue?
+                      </div>
+                      <div class="faq-answer">
+                        Yes, once you report an issue, you'll receive updates
+                        via SMS and can check the status on the portal map.
+                      </div>
+                    </div>
+                    <div class="faq-item">
+                      <div class="faq-question">
+                        What if my issue is not getting resolved?
+                      </div>
+                      <div class="faq-answer">
+                        You can escalate the issue by contacting the respective
+                        department directly using the helpline numbers provided
+                        above.
+                      </div>
+                    </div>
+                    <div class="faq-item">
+                      <div class="faq-question">
+                        Is there a mobile app available?
+                      </div>
+                      <div class="faq-answer">
+                        Currently, this is a web-based portal optimized for
+                        mobile browsers. A dedicated mobile app is under
+                        development.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <!-- End of main-app -->
+
+    <!-- Notification -->
+    <div id="notification" class="notification hidden">
+      <div class="notification-content">
+        <span class="notification-message"></span>
+        <button class="notification-close">&times;</button>
+      </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Issue Details</h3>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
